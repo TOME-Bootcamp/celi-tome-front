@@ -1,103 +1,172 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import Image from "next/image";
+import type { Book } from "../lib/types";
+import { booksApi, ApiError } from "../lib/api";
+import { Search, BookOpen } from "lucide-react";
+import styles from "./HomePage.module.css";
 
-export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+export default function HomePage() {
+  const [books, setBooks] = useState<Book[]>([]);
+  const [filteredBooks, setFilteredBooks] = useState<Book[]>([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [imageErrors, setImageErrors] = useState<{ [key: string]: boolean }>(
+    {},
+  );
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+  const loadBooks = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await booksApi.getAllBooks();
+      setBooks(data);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+      } else if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("An unexpected error occurred");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filterBooks = () => {
+    if (!searchTerm.trim()) {
+      setFilteredBooks(books);
+      return;
+    }
+
+    const term = searchTerm.toLowerCase();
+    const filtered = books.filter(
+      (book) =>
+        book.title.toLowerCase().includes(term) ||
+        book.author.toLowerCase().includes(term) ||
+        book.isbn.toLowerCase().includes(term),
+    );
+    setFilteredBooks(filtered);
+  };
+
+  const handleImageError = (isbn: string) => {
+    setImageErrors((prev) => ({ ...prev, [isbn]: true }));
+  };
+
+  const handleBookSelect = (book: Book) => {
+    console.log("Book selected:", book);
+  };
+
+  useEffect(() => {
+    loadBooks();
+  }, []);
+
+  useEffect(() => {
+    filterBooks();
+  }, [searchTerm, books]);
+
+  if (error) {
+    return (
+      <main className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-destructive u-text-body-medium">Error: {error}</p>
+          <button
+            onClick={loadBooks}
+            className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+            Try again
+          </button>
         </div>
       </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-background">
+      <div className="container mx-auto px-[--spacing-l] py-[--spacing-xl]">
+        {/* Search Bar */}
+        <div className="max-w-[850px] mx-auto mb-[--spacing-xxxl]">
+          <div className="relative w-full">
+            <Search
+              className="absolute left-[--spacing-m] top-1/2 transform -translate-y-1/2 text-muted-foreground"
+              size={20}
+            />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search by title, author or ISBN"
+              className="
+                w-full
+                pl-[calc(var(--spacing-m)*3)]
+                pr-[--spacing-m]
+                py-[--spacing-m]
+                bg-background
+                border-2
+                border-border
+                rounded-[--radius]
+                text-foreground
+                u-text-body-large
+                placeholder:text-muted-foreground
+                focus:border-ring
+                focus:outline-none
+                transition-colors
+              "
+              autoComplete="off"
+            />
+          </div>
+        </div>
+
+        {/* Loading */}
+        {loading ? (
+          <div className="text-center py-[--spacing-xl]">
+            <div
+              className={`${styles.loadingSpinner} rounded-full h-8 w-8 border-b-2 border-ring mx-auto mb-[--spacing-s]`}
+            ></div>
+            <div className="text-muted-foreground u-text-body-medium">
+              Loading...
+            </div>
+          </div>
+        ) : (
+          /* Books Grid */
+          <div className={styles.booksGrid}>
+            {filteredBooks.map((book) => (
+              <div
+                key={book.isbn}
+                className={styles.bookCard}
+                onClick={() => handleBookSelect(book)}
+              >
+                {imageErrors[book.isbn] ? (
+                  <div className={styles.bookPlaceholder}>
+                    <BookOpen className="w-12 h-12" />
+                  </div>
+                ) : (
+                  <Image
+                    src={book.coverUrl}
+                    alt={book.title}
+                    fill
+                    className={styles.bookImage}
+                    onError={() => handleImageError(book.isbn)}
+                    priority={false}
+                    sizes="(max-width: 480px) 280px, (max-width: 768px) 240px, (max-width: 1024px) 240px, 250px"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* No Results */}
+        {filteredBooks.length === 0 && searchTerm && !loading && (
+          <div className="text-center text-muted-foreground u-text-body-large mt-[--spacing-xxxl]">
+            <Search className="h-12 w-12 mx-auto mb-[--spacing-s] opacity-50" />
+            <p>No books found matching &quot;{searchTerm}&quot;</p>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
